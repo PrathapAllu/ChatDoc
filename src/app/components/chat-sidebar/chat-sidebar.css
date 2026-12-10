@@ -1,0 +1,133 @@
+/*
+ * Sidebar layout.
+ * The bug this fixes: styles are encapsulated per component, so the layout
+ * must size BOTH the host element (<app-chat-sidebar>, styled via :host)
+ * and the inner <aside>. Previously only the <aside> had a width, so its
+ * height collapsed to content height: dark background stopped halfway,
+ * session list could not scroll internally, and the footer never pinned.
+ */
+:host {
+  display: flex;
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.sidebar {
+  flex: 1;
+  width: 260px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+}
+
+/* ---------- Brand ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  font-weight: 600;
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111111;
+  font-weight: 700;
+}
+
+.brand-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- New chat ---------- */
+.new-chat-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #3a3a3a;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--sidebar-text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.new-chat-btn:hover {
+  background: var(--sidebar-hover);
+}
+
+/* ---------- Session list (the only scrolling region) ---------- */
+.sidebar-heading {
+  margin: 0.75rem 0.5rem 0;
+  font-size: 0.75rem;
+  color: var(--sidebar-muted);
+}
+
+.session-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+}
+
+.session-item {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sidebar-text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-item:hover {
+  background: var(--sidebar-hover);
+}
+
+.session-item.active {
+  background: var(--sidebar-active);
+}
+
+/* ---------- Footer pinned to the bottom by flex column layout ---------- */
+.sidebar-footer {
+  margin-top: auto;
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sidebar-muted);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 768px) {
+  :host {
+    flex-basis: 220px;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
+}

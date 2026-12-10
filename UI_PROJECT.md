@@ -38,23 +38,24 @@ and never copy backend files into this repo.
 
 ## 2. Current state (one line)
 
-Static Angular page shell is built and compiling **in this ChatDoc repo**.
-**No backend, agent, or streaming integration exists yet — intentionally.**
+Phase 2–5 integrated: Angular component split + FastAPI backend with **live
+SSE token streaming** works end-to-end. Chat history seed data is still mock
+and sessions are local; uploads/persistence are Phase 6.
 
 ## 3. Target architecture (two repos, enterprise-style)
 
 ```text
 ChatDoc repo (this repo)                    Personal-Agent repo (backend)
 Angular UI client (repo root)                 Python backend
-    |                                            FastAPI (future, thin API layer)
-    |  HTTP / streaming (future phases)  ->    app/agent.py: run_agent(question, thread_id)
+    |                                            FastAPI (app/api.py, built)
+    |  HTTP / SSE streaming (built)      ->    app/agent.py: run_agent / run_agent_stream
     |                                            |-- document search (RAG, ChromaDB, citations)
     |                                            |-- MCP sales tools (order count, sales total)
 ```
 
-Current phase stops at the Angular client box, using mock data in
-`src/app/data/mock-data.ts`. The client must work standalone (mock) before
-any cross-repo API wiring begins.
+The client talks to the backend only through `ChatApiService`
+(`src/app/core/services/chat-api.service.ts`) using the contract in
+`src/app/models/chat-api.models.ts` / backend `app/schemas.py`.
 
 ## 4. Roadmap
 
@@ -80,32 +81,33 @@ any cross-repo API wiring begins.
 - [x] Global design tokens in `styles.css`; enterprise-style notes in `README.md`
 - [x] Verify: `npm run build` passes; no HTTP/streaming/agent code in `src`
 
-### Phase 2 — Component split (still no backend)
+### Phase 2 — Component split ✅ Complete (trainee browser check pending)
 
-- [ ] Split the single `App` component into small components:
+- [x] Split the single `App` component into small components:
   sidebar, message list/item, composer, empty state
-- [ ] Keep mock data flowing into components via inputs; keep signals/state ownership clear
-- [ ] Re-run build and manually check both mock states (conversation + empty)
+- [x] Keep mock data flowing into components via inputs; keep signals/state ownership clear
+- [ ] Manually check both states in the browser (trainer verified build; trainee to confirm visually)
 
-### Phase 3 — FastAPI backend layer
+### Phase 3 — FastAPI backend layer (Personal-Agent repo) ✅ Chat endpoints complete
 
-- [ ] Add minimal FastAPI endpoints for chat, sessions, and document upload
-- [ ] Reuse `run_agent(question, thread_id)`; preserve session isolation and citations
-- [ ] Return structured errors (validation, agent/API failures) instead of hangs
-- [ ] Smoke-test endpoints directly before touching the UI
+- [x] Add minimal FastAPI endpoints for chat (`POST /api/chat`, `POST /api/chat/stream`, `GET /health`)
+- [ ] Session endpoints (create/list) — sessions still local in the client (Phase 6/7)
+- [x] Reuse `run_agent` / new `run_agent_stream`; preserve session isolation via `thread_id` and citations
+- [x] Return structured errors (422 validation, 502 agent failure, SSE `error` event)
+- [x] Smoke-test endpoints directly before touching the UI (pytest + live server checks)
 
-### Phase 4 — UI-to-backend integration (non-streaming first)
+### Phase 4 — UI-to-backend integration ✅ Core complete
 
-- [ ] Add a typed API service in Angular; replace `mock-data.ts` with real responses
-- [ ] Wire composer send flow, loading state, and error display
-- [ ] Real session create/list/select flows backed by `thread_id`
-- [ ] Verify end-to-end: sales-only, document-only, and combined questions
+- [x] Add a typed API service in Angular (`ChatApiService` + `environment.apiBaseUrl`)
+- [x] Wire composer send flow, loading/streaming state, Stop, and error banner
+- [ ] Real session create/list/select persistence (today: local sessions; `session.id` is sent as `thread_id`)
+- [ ] Verify combined sales+document question through the UI (sales-only and document-only verified live via API)
 
-### Phase 5 — Streaming responses
+### Phase 5 — Streaming responses ✅ Complete
 
-- [ ] Stream agent tokens from backend to browser (SSE or equivalent)
-- [ ] Render tokens incrementally; add stop/cancel behavior
-- [ ] Handle transient model/API errors with the existing retry/fallback behavior
+- [x] Stream agent tokens from backend to browser (SSE: `meta` → `token`* → `done`/`error`)
+- [x] Render tokens incrementally; add stop/cancel behavior (AbortController)
+- [x] Handle transient model/API errors (retry only before first token; SSE error event + UI banner)
 
 ### Phase 6 — Document upload
 
@@ -132,20 +134,37 @@ any cross-repo API wiring begins.
 | 2026-12-09 | Single root `App` component for Phase 1 | Intern-friendly starting point; split deliberately in Phase 2 |
 | 2026-12-09 | Ask/send disabled in Phase 1 | Makes the "not connected yet" boundary obvious in the UI itself |
 | 2026-12-09 | **Two-repo correction:** client lives in `ChatDoc`, backend in `Personal-Agent` | Initial scaffold was mistakenly committed to the backend repo; moved client here and reverted that commit on backend `main` (revert, not rewrite/force-push, because the commit was already pushed) |
+| 2026-12-10 | Trainer may implement UI/connection steps directly, teaching concepts alongside | User decision: trainee still implements practice steps, but component/API/streaming implementation is trainer-led so the concepts can be reviewed end-to-end |
+| 2026-12-10 | Streaming via **SSE over HTTP** (not WebSocket) | Token flow is one-way server→client; SSE is simpler, rides plain HTTP, and matches fetch + ReadableStream on the client |
+| 2026-12-10 | Frontend streaming uses **fetch + ReadableStream**, not HttpClient | HttpClient cannot consume an unbounded event stream incrementally; fetch gives reader + AbortSignal for the Stop button |
+| 2026-12-10 | Backend streams only `AIMessageChunk` text; retry only before first token | Prevents leaking raw tool outputs into the UI and prevents duplicated text after mid-stream retries |
 
-## 6. How to run what exists today
+## 6. How to run what exists today (two terminals)
+
+Terminal 1 — backend (Personal-Agent repo):
 
 ```powershell
-cd C:\Users\prath\Downloads\ChatDoc\ChatDoc   # this client repo (Angular app at repo root)
+cd C:\Users\prath\Downloads\Personal-Agent
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt   # first time / after dep changes
+.\.venv\Scripts\python.exe -m uvicorn app.api:app --port 8000
+```
+
+Terminal 2 — client (this repo):
+
+```powershell
+cd C:\Users\prath\Downloads\ChatDoc\ChatDoc
 npm install   # first time only
 npm start
 ```
 
-Open `http://localhost:4200/`. Click mock sessions in the sidebar; **New chat**
-shows the empty state. The composer accepts local typing only — sending is disabled.
-No backend needs to be running for this static shell.
+Open `http://localhost:4200/`. Seed chat history is still mock/local, but every
+**new question streams live from the backend**. Try: "How many orders are
+pending?" (MCP sales tool), then "What are the line items in the invoice?"
+(RAG + citations), then a follow-up in the same chat (thread memory).
+Stop button cancels an in-flight stream; backend-down shows an error banner.
 
 Build check: `npm run build` (artifacts in `dist/`).
+Backend tests: `python -m pytest tests/test_api.py -v` (in Personal-Agent).
 
 ## 7. Progress log
 
@@ -193,7 +212,42 @@ Next:
   - Phase 2: split App into sidebar/message/composer components, still mock-only.
 ```
 
+```text
+Date: 2026-12-10
+Phase: 2-5 (component split, FastAPI connection, UI integration, SSE streaming)
+Status: Complete (trainee browser check + Phase 6 remain)
+Completed:
+  - Fixed trainee sidebar build errors (missing outputs; parent references in
+    child template) by completing the inputs-down/events-up wiring.
+  - Extracted chat-message-list (empty state, messages, citations, streaming
+    cursor/typing dots) and chat-composer (model() draft, Enter-to-send,
+    Stop button). Removed the fake mock sales table card.
+  - Added src/environments/environment.ts and core/services/chat-api.service.ts
+    (HttpClient one-shot method + fetch/ReadableStream SSE streaming parser).
+  - Wired App container: append user + streaming assistant placeholder,
+    append tokens immutably, Stop via AbortController, error banner,
+    session id sent as backend thread_id. provideHttpClient(withFetch()).
+  - Backend (Personal-Agent repo): app/schemas.py contract, app/api.py
+    (GET /health, POST /api/chat, POST /api/chat/stream SSE, CORS :4200),
+    agent.run_agent_stream() (AIMessageChunk-only, retry-before-first-token),
+    fastapi/uvicorn/httpx pinned in requirements.txt.
+Verification:
+  - Angular: npm run build -> passed.
+  - Backend: pytest tests/test_api.py -> 6 passed (health, chat, 502 mapping,
+    422 validation, SSE token order meta->tokens->done, SSE error event).
+  - Live smoke (uvicorn :8000): sales question streamed tokens assembling to
+    "3 pending orders" (MCP tool); invoice question streamed line items with
+    [source: invoice_sample.txt: page 1] citation (RAG tool).
+Deliberately not done:
+  - No session persistence endpoints, no uploads (Phase 6), fake sales-table
+    card removed rather than faked with real data.
+Next:
+  - Trainee: run both servers, browser checklist. Then Phase 6 uploads.
+```
+
 ## 8. Next action
 
-**Phase 2 — component split.** Review the static page in the browser first,
-then break `App` into small components one at a time, rebuilding after each.
+**Trainee browser check, then Phase 6 — document upload.** Run both terminals
+from section 6, confirm streaming/Stop/error behavior visually, report results.
+Phase 6 adds `POST /api/upload` in the backend repo (connecting to the existing
+`reader_service`/`rag.index_docs` path) plus an upload control in the composer.

@@ -1,0 +1,30 @@
+  <aside class="sidebar" aria-label="Chat sessions">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-name">{{ title() }}</span>
+    </div>
+
+    <button
+      type="button"
+      class="new-chat-btn"
+      (click)="newChatRequested.emit()"
+    >
+      <span aria-hidden="true">+</span> New chat
+    </button>
+
+    <p class="sidebar-heading">Chats</p>
+    <nav class="session-list">
+      @for (session of sessions(); track session.id) {
+        <button
+          type="button"
+          class="session-item"
+          [class.active]="session.id === activeSessionId()"
+          (click)="sessionSelected.emit(session.id)"
+        >
+          {{ session.title }}
+        </button>
+      }
+    </nav>
+
+    <p class="sidebar-footer">Client v0.2<br />API streaming wired</p>
+  </aside>

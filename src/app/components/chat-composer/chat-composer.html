@@ -1,0 +1,37 @@
+<footer class="composer-wrap">
+  <div class="composer">
+    <label class="visually-hidden" for="question">Ask a question</label>
+    <textarea
+      id="question"
+      name="draft"
+      rows="1"
+      placeholder="Ask about sales orders or invoices..."
+      [ngModel]="draft()"
+      (ngModelChange)="draft.set($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    @if (isSending()) {
+      <button
+        type="button"
+        class="send-btn stop-btn"
+        (click)="stopRequested.emit()"
+        title="Stop generating"
+      >
+        Stop
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="send-btn"
+        [disabled]="!draft().trim()"
+        (click)="submit()"
+      >
+        Ask
+      </button>
+    }
+  </div>
+  <p class="composer-hint">
+    Press Enter to send &middot; Shift+Enter for a new line. Answers stream
+    from the Personal-Agent backend.
+  </p>
+</footer>

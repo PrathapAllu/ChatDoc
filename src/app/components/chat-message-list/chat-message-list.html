@@ -1,0 +1,53 @@
+<section class="conversation" aria-label="Conversation">
+  @if (messages().length === 0) {
+    <div class="empty-state">
+      <h1>How can I help with your sales data?</h1>
+      <p>Ask about orders, sales totals, invoices, or document content.</p>
+      <div class="quick-prompts">
+        @for (prompt of quickPrompts(); track prompt.label) {
+          <button
+            type="button"
+            class="quick-prompt"
+            (click)="quickPromptSelected.emit(prompt.question)"
+          >
+            {{ prompt.label }}
+          </button>
+        }
+      </div>
+    </div>
+  } @else {
+    @for (message of messages(); track message.id) {
+      <article class="message" [class.user]="message.role === 'user'">
+        <span class="avatar" aria-hidden="true">
+          {{ message.role === 'user' ? 'You' : 'AI' }}
+        </span>
+        <div class="bubble">
+          @if (message.text) {
+            <p>
+              {{ message.text
+              }}@if (message.streaming) {
+                <span class="stream-cursor" aria-hidden="true"></span>
+              }
+            </p>
+          } @else if (message.streaming) {
+            <span class="typing-dots" aria-label="Assistant is typing">
+              <span></span><span></span><span></span>
+            </span>
+          }
+          @if (message.citations) {
+            <p class="citations">
+              @for (citation of message.citations; track citation.source + citation.page) {
+                <span class="citation-chip">
+                  {{ citation.source }} &middot; page {{ citation.page }}
+                </span>
+              }
+            </p>
+          }
+        </div>
+      </article>
+    }
+    @if (isSending()) {
+      <p class="sending-note">Streaming response from Personal-Agent&hellip;</p>
+    }
+  }
+</section>

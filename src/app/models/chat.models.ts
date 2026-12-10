@@ -14,6 +14,8 @@ export interface ChatMessage {
   role: MessageRole;
   text: string;
   citations?: SourceCitation[];
+  /** True while this assistant message is still receiving streamed tokens. */
+  streaming?: boolean;
 }
 
 export interface ChatSession {
