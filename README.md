@@ -1,69 +1,80 @@
-# Personal-Agent UI
+# ChatDoc — Sales Insights AI Client
 
-Angular client for [Personal-Agent]. It gives the agent a ChatGPT-style chat interface.
+Angular chat client (ChatGPT-style UI) for the Personal-Agent backend.
+This is a **separate client repository**. The backend lives in its own repo:
+[PrathapAllu/Personal-Agent](https://github.com/PrathapAllu/Personal-Agent).
+The two connect later through an HTTP API — the way enterprise frontend and
+backend services are normally split.
 
-> **Backend required:** This app is only the client. It needs the Personal-Agent backend from
-> https://github.com/PrathapAllu/Personal-Agent.git to be running for the agent features to work.
+> **Current step: static page only.** Mock data, no API calls, no agent
+> connection, no streaming yet — by design. See `UI_PROJECT.md` for the
+> roadmap, decisions, and completion log.
 
 ## Status
 
 | Area | State |
-|------|-------|
+| --- | --- |
 | Static chat layout (sidebar, header, messages, composer, empty state) | Done (mock data) |
-| Agent connection | Planned |
-| Streaming responses | Planned |
-| Uploads and session persistence | Planned |
+| Component split (sidebar / message list / composer) | Planned — Phase 2 |
+| FastAPI backend layer (in Personal-Agent repo) | Planned — Phase 3 |
+| Agent connection + streaming responses | Planned — Phases 4–5 |
+| Uploads and session persistence | Planned — Phase 6 |
 
-## Tech Stack
+## Two-repo architecture
 
-- Angular (standalone components, signals)
-- TypeScript (strict mode)
-- SCSS
+```text
+ChatDoc (this repo, Angular client)          Personal-Agent (backend repo)
+  src/app/...  --HTTP/streaming (future)-->    FastAPI (future)
+                                              app/agent.py  run_agent(question, thread_id)
+                                                |-- RAG document search + citations
+                                                |-- MCP sales tools
+```
 
 ## Prerequisites
 
-- Node.js LTS and npm
-- Angular CLI: `npm install -g @angular/cli`
-- The Personal-Agent backend, running locally
+- Node.js LTS + npm (this machine: Node v26.15.0 / npm 11.21.3)
+- The Personal-Agent backend repo cloned separately when API phases begin.
+  Today the backend runs as a CLI app; the static UI needs no backend running.
 
-## Getting Started
-
-### 1. Start the backend
+## Getting started
 
 ```bash
-git clone [https://github.com/PrathapAllu/Personal-Agent.git](https://github.com/PrathapAllu/ChatDoc.git)
-cd Personal-Agent
-# Follow the backend README to install dependencies and start the server
+npm install   # first time only
+npm start     # ng serve -> http://localhost:4200/
+npm run build # production build into dist/
 ```
 
-### 2. Start the UI
+## Project structure
 
-```bash
-cd Personal-Agent/ui
-npm install
-ng serve
+```text
+src/
+  main.ts                  Bootstrap: starts the Angular app
+  index.html               Page shell + <title>
+  styles.css               Global styles + design tokens (CSS variables)
+  app/
+    app.ts                 Root component. Local UI state only (signals)
+    app.html               Page layout: sidebar, header, messages, composer
+    app.css                Layout/styles for the page above
+    app.config.ts          App providers (backend wiring goes here later)
+    models/chat.models.ts  TypeScript contracts: ChatSession, ChatMessage, citations
+    data/mock-data.ts      TEMPORARY mock chats/prompts (replaced by API later)
 ```
 
-Open http://localhost:4200.
+## Mentor notes — enterprise habits being practiced here
 
-## Configuration
+1. **Separate repos, clear boundary:** client here, backend in Personal-Agent.
+   They communicate through a future API contract, never shared folders or code.
+2. **Contract first:** types in `models/` describe the data before any API exists.
+3. **Mock, then integrate:** `data/mock-data.ts` lets us review the design early.
+   Later, API responses replace this file; templates stay almost unchanged.
+4. **Local vs server state:** signals here hold only UI state (selected chat,
+   sidebar open, typed-but-unsent text). Real conversation state comes from the backend.
+5. **One small step at a time:** this step stops at "the page builds and looks right."
 
-Set the backend URL in `src/environments/environment.ts`:
+## Intentionally not done yet
 
-```ts
-export const environment = {
-  apiBaseUrl: 'http://localhost:8000', // match your backend host and port
-};
-```
-
-## Project Structure
-
-The UI talks to the backend through a `ChatApi` abstraction. It currently uses a mock implementation, so the real HTTP and streaming client can replace it without changing any components.
-
-## Scripts
-
-| Command | Purpose |
-|---------|---------|
-| `ng serve` | Run the dev server |
-| `ng build` | Production build |
-| `ng test` | Run unit tests |
+- No HTTP calls to FastAPI / the LangGraph agent
+- No token streaming, stop/regenerate, or real send behavior (Ask button is disabled)
+- No file upload/indexing
+- No real session creation/persistence
+- No `environment.ts` / API service yet — planned for the integration phase
